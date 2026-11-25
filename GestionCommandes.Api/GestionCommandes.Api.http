@@ -1,6 +1,83 @@
-@GestionCommandes.Api_HostAddress = http://localhost:5275
+@host = http://localhost:5275
 
-GET {{GestionCommandes.Api_HostAddress}}/weatherforecast/
+### 1. Créer un premier client (sans photo)
+POST {{host}}/api/clients
+Content-Type: application/json
+
+{
+  "civilite": "M.",
+  "nom": "Rakoto",
+  "prenom": "Hery",
+  "adresse": "Lot II M 45 Antsakaviro",
+  "codePostal": "101",
+  "ville": "Antananarivo",
+  "pays": "Madagascar",
+  "telephone": "0341234567",
+  "email": "hery.rakoto@exemple.mg",
+  "photoBase64": null
+}
+
+### 2. Créer un deuxième client (avec photo Base64)
+POST {{host}}/api/clients
+Content-Type: application/json
+
+{
+  "civilite": "Mme",
+  "nom": "Rasoanaivo",
+  "prenom": "Fara",
+  "adresse": "15 Avenue de l'Indépendance",
+  "codePostal": "101",
+  "ville": "Antananarivo",
+  "pays": "Madagascar",
+  "telephone": "0329876543",
+  "email": "fara.rasoanaivo@exemple.mg",
+  "photoBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+}
+
+### 3. Lister les clients (pagination par défaut)
+GET {{host}}/api/clients
 Accept: application/json
 
-###
+### 4. Rechercher et trier les clients
+GET {{host}}/api/clients?page=1&pageSize=10&search=rakoto&sortBy=nom&desc=false
+Accept: application/json
+
+### 5. Récupérer le détail du client 1 (avec photo)
+GET {{host}}/api/clients/1
+Accept: application/json
+
+### 6. Modifier le client 1
+PUT {{host}}/api/clients/1
+Content-Type: application/json
+
+{
+  "civilite": "M.",
+  "nom": "Rakoto",
+  "prenom": "Hery Jean",
+  "adresse": "Ambohibao",
+  "codePostal": "105",
+  "ville": "Antananarivo",
+  "pays": "Madagascar",
+  "telephone": "0340000000",
+  "email": "hery.rakoto@exemple.mg",
+  "photoBase64": null
+}
+
+### 7. Test d'erreur : Créer un client avec une image Base64 invalide (400 Bad Request)
+POST {{host}}/api/clients
+Content-Type: application/json
+
+{
+  "civilite": "M.",
+  "nom": "Test",
+  "prenom": "Erreur",
+  "email": "test.erreur@exemple.mg",
+  "photoBase64": "chaine-base64-invalide!!!"
+}
+
+### 8. Test d'erreur : Récupérer un client inexistant (404 Not Found)
+GET {{host}}/api/clients/99999
+Accept: application/json
+
+### 9. Supprimer le client 2
+DELETE {{host}}/api/clients/2
