@@ -143,3 +143,96 @@ Content-Type: application/json
 
 ### 19. Supprimer le produit 2 -> 204 No Content attendu
 DELETE {{host}}/api/produits/2
+###############################################################################
+# MODULE COMMANDES & LIGNES DE COMMANDE (Suite des tests à partir de 20)
+###############################################################################
+
+### 20. Créer une commande pour le client 1 avec le produit 1 -> 201 Created attendu
+# Vérifiez dans la réponse JSON que le serveur a bien copié le libellé/prix du produit et calculé le total
+POST {{host}}/api/commandes
+Content-Type: application/json
+
+{
+  "numeroInterneCommande": "CMD-2026-001",
+  "date": "2026-11-26",
+  "observations": "Livraison urgente à Antananarivo",
+  "idClient": 1,
+  "lignes": [
+    { "produitId": 1, "quantite": 2 }
+  ]
+}
+
+### 21. Test d'erreur : Créer une commande avec un numéro interne en doublon -> 409 Conflict attendu
+POST {{host}}/api/commandes
+Content-Type: application/json
+
+{
+  "numeroInterneCommande": "CMD-2026-001",
+  "date": "2026-11-26",
+  "observations": null,
+  "idClient": 1,
+  "lignes": [
+    { "produitId": 1, "quantite": 1 }
+  ]
+}
+
+### 22. Test d'erreur : Créer une commande sans aucune ligne d'article -> 400 Bad Request attendu
+POST {{host}}/api/commandes
+Content-Type: application/json
+
+{
+  "numeroInterneCommande": "CMD-2026-002",
+  "date": "2026-11-26",
+  "observations": null,
+  "idClient": 1,
+  "lignes": []
+}
+
+### 23. Test d'erreur : Créer une commande avec un client inexistant (ID 9999) -> 400 Bad Request attendu
+POST {{host}}/api/commandes
+Content-Type: application/json
+
+{
+  "numeroInterneCommande": "CMD-2026-003",
+  "date": "2026-11-26",
+  "observations": null,
+  "idClient": 9999,
+  "lignes": [
+    { "produitId": 1, "quantite": 1 }
+  ]
+}
+
+### 24. Lister toutes les commandes (triées par date décroissante par défaut) -> 200 OK attendu
+GET {{host}}/api/commandes?page=1&pageSize=20
+Accept: application/json
+
+### 25. Lister uniquement les commandes du client 1 -> 200 OK attendu
+GET {{host}}/api/commandes?clientId=1
+Accept: application/json
+
+### 26. Récupérer le détail complet de la commande 1 (avec toutes ses lignes) -> 200 OK attendu
+GET {{host}}/api/commandes/1
+Accept: application/json
+
+### 27. Modifier la commande 1 (passage de quantité 2 à quantité 3) -> 204 No Content attendu
+PUT {{host}}/api/commandes/1
+Content-Type: application/json
+
+{
+  "numeroInterneCommande": "CMD-2026-001",
+  "date": "2026-11-26",
+  "observations": "Quantité modifiée à 3 unités",
+  "idClient": 1,
+  "lignes": [
+    { "produitId": 1, "quantite": 3 }
+  ]
+}
+
+### 28. Test d'intégrité : Tenter de supprimer le client 1 qui possède une commande -> 409 Conflict attendu
+DELETE {{host}}/api/clients/1
+
+### 29. Test d'intégrité : Tenter de supprimer le produit 1 présent dans une commande -> 409 Conflict attendu
+DELETE {{host}}/api/produits/1
+
+### 30. Supprimer la commande 1 (supprime aussi ses lignes automatiquement) -> 204 No Content attendu
+DELETE {{host}}/api/commandes/1
