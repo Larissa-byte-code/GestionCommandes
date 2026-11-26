@@ -1,6 +1,7 @@
 // GestionCommandes.Api/Program.cs
 using GestionCommandes.Api.Data;
 using GestionCommandes.Api.Features.Clients.Services;
+using GestionCommandes.Api.Features.Produits.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Enregistrement des contrôleurs et de l'injection de dépendances des services
 builder.Services.AddControllers();
 builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<IProduitService, ProduitService>();
 
 builder.Services.AddCors(options =>
 {

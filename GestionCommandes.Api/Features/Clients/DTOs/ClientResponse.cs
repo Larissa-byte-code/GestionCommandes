@@ -28,10 +28,4 @@ public record ClientDetailResponse(
     string? PhotoBase64
 );
 
-public record PagedResponse<T>(
-    IReadOnlyList<T> Items,
-    int Page,
-    int PageSize,
-    int TotalCount,
-    int TotalPages
-);
+

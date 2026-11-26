@@ -2,6 +2,7 @@
 using GestionCommandes.Api.Data;
 using GestionCommandes.Api.Entities;
 using GestionCommandes.Api.Features.Clients.DTOs;
+using GestionCommandes.Api.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestionCommandes.Api.Features.Clients.Services;
@@ -12,6 +13,10 @@ public class ClientService(AppDbContext db) : IClientService
         int? page,
         int? pageSize,
         string? search,
+        string? civilite,
+        string? nom,
+        string? prenom,
+        string? email,
         string? sortBy,
         bool desc,
         CancellationToken cancellationToken = default)
@@ -26,6 +31,7 @@ public class ClientService(AppDbContext db) : IClientService
 
         var query = db.Clients.AsNoTracking();
 
+        // 1. Recherche globale (barre de recherche unique)
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = $"%{EscapeLikePattern(search.Trim())}%";
@@ -35,16 +41,44 @@ public class ClientService(AppDbContext db) : IClientService
                 EF.Functions.Like(c.Email, pattern, "\\"));
         }
 
+        // 2. Filtres individuels par colonne (entonnoirs WinDev)
+        if (!string.IsNullOrWhiteSpace(civilite))
+        {
+            var civiliteTrimmed = civilite.Trim();
+            query = query.Where(c => c.Civilite == civiliteTrimmed);
+        }
+
+        if (!string.IsNullOrWhiteSpace(nom))
+        {
+            var pattern = $"%{EscapeLikePattern(nom.Trim())}%";
+            query = query.Where(c => EF.Functions.Like(c.Nom, pattern, "\\"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(prenom))
+        {
+            var pattern = $"%{EscapeLikePattern(prenom.Trim())}%";
+            query = query.Where(c => EF.Functions.Like(c.Prenom, pattern, "\\"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var pattern = $"%{EscapeLikePattern(email.Trim())}%";
+            query = query.Where(c => EF.Functions.Like(c.Email, pattern, "\\"));
+        }
+
+        // 3. Tri dynamique et stable (incluant Civilité)
         query = (sortBy?.Trim().ToLowerInvariant(), desc) switch
         {
-            ("prenom", false) => query.OrderBy(c => c.Prenom).ThenBy(c => c.IDClient),
-            ("prenom", true)  => query.OrderByDescending(c => c.Prenom).ThenByDescending(c => c.IDClient),
-            ("email", false)  => query.OrderBy(c => c.Email).ThenBy(c => c.IDClient),
-            ("email", true)   => query.OrderByDescending(c => c.Email).ThenByDescending(c => c.IDClient),
-            ("ville", false)  => query.OrderBy(c => c.Ville).ThenBy(c => c.IDClient),
-            ("ville", true)   => query.OrderByDescending(c => c.Ville).ThenByDescending(c => c.IDClient),
-            (_, true)         => query.OrderByDescending(c => c.Nom).ThenByDescending(c => c.IDClient),
-            _                 => query.OrderBy(c => c.Nom).ThenBy(c => c.IDClient)
+            ("civilite", false) => query.OrderBy(c => c.Civilite).ThenBy(c => c.Nom).ThenBy(c => c.IDClient),
+            ("civilite", true)  => query.OrderByDescending(c => c.Civilite).ThenBy(c => c.Nom).ThenBy(c => c.IDClient),
+            ("prenom", false)   => query.OrderBy(c => c.Prenom).ThenBy(c => c.IDClient),
+            ("prenom", true)    => query.OrderByDescending(c => c.Prenom).ThenByDescending(c => c.IDClient),
+            ("email", false)    => query.OrderBy(c => c.Email).ThenBy(c => c.IDClient),
+            ("email", true)     => query.OrderByDescending(c => c.Email).ThenByDescending(c => c.IDClient),
+            ("ville", false)    => query.OrderBy(c => c.Ville).ThenBy(c => c.IDClient),
+            ("ville", true)     => query.OrderByDescending(c => c.Ville).ThenByDescending(c => c.IDClient),
+            (_, true)           => query.OrderByDescending(c => c.Nom).ThenByDescending(c => c.IDClient),
+            _                   => query.OrderBy(c => c.Nom).ThenBy(c => c.IDClient)
         };
 
         var totalCount = await query.CountAsync(cancellationToken);

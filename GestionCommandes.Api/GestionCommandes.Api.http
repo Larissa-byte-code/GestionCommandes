@@ -1,6 +1,145 @@
-@GestionCommandes.Api_HostAddress = http://localhost:5275
+@host = http://localhost:5275
 
-GET {{GestionCommandes.Api_HostAddress}}/weatherforecast/
+### 1. Préparation : Créer un client "M." (AUBERT Franck)
+POST {{host}}/api/clients
+Content-Type: application/json
+
+{
+  "civilite": "M.",
+  "nom": "AUBERT",
+  "prenom": "Franck",
+  "adresse": "411 place de Joinville",
+  "codePostal": "30000",
+  "ville": "Nîmes",
+  "pays": "FRANCE",
+  "telephone": "+33 4 27 69 54 01",
+  "email": "aubert.franck@tames.fr",
+  "photoBase64": null
+}
+
+### 2. Préparation : Créer un client "Mme" (AUCLAIR Lothaire)
+POST {{host}}/api/clients
+Content-Type: application/json
+
+{
+  "civilite": "Mme",
+  "nom": "AUCLAIR",
+  "prenom": "Lothaire",
+  "adresse": "12 Rue des Lilas",
+  "codePostal": "101",
+  "ville": "Antananarivo",
+  "pays": "Madagascar",
+  "telephone": "0341122334",
+  "email": "auclair.lothaire@precilia.com",
+  "photoBase64": null
+}
+
+### 3. Test Filtre : Uniquement les "Mme" (entonnoir colonne Civilité)
+GET {{host}}/api/clients?civilite=Mme
 Accept: application/json
 
-###
+### 4. Test Filtre : Partiel sur le Nom (entonnoir colonne Nom)
+GET {{host}}/api/clients?nom=aub
+Accept: application/json
+
+### 5. Test Filtre : Partiel sur le Prénom (entonnoir colonne Prénom)
+GET {{host}}/api/clients?prenom=loth
+Accept: application/json
+
+### 6. Test Filtre : Partiel sur l'Email (entonnoir colonne Email)
+GET {{host}}/api/clients?email=precilia.com
+Accept: application/json
+
+### 7. Test Filtre combiné : Civilité = "M." ET Nom contient "au"
+GET {{host}}/api/clients?civilite=M.&nom=au
+Accept: application/json
+
+### 8. Test Tri : Trier par Civilité croissante (M. avant Mme, comme sur l'écran WinDev)
+GET {{host}}/api/clients?sortBy=civilite&desc=false
+Accept: application/json
+
+### 9. Test Tri : Trier par Civilité décroissante (Mme avant M.)
+GET {{host}}/api/clients?sortBy=civilite&desc=true
+Accept: application/json
+
+### 10. Test Combiné Complet : Filtre + Tri + Pagination
+GET {{host}}/api/clients?page=1&pageSize=10&civilite=Mme&sortBy=nom&desc=false
+Accept: application/json
+###############################################################################
+# MODULE PRODUITS (Suite des tests à partir de 11)
+###############################################################################
+
+### 11. Créer un premier produit (sans visuel) -> 201 Created attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-001",
+  "libelle": "Ordinateur Portable Pro 15",
+  "description": "Intel Core i7, 16 Go RAM, SSD 512 Go",
+  "prix": 1250.00,
+  "visuelBase64": null
+}
+
+### 12. Créer un deuxième produit (avec visuel Base64) -> 201 Created attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-002",
+  "libelle": "Souris Sans Fil Ergonomique",
+  "description": "Capteur optique haute précision",
+  "prix": 45.50,
+  "visuelBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+}
+
+### 13. Test d'erreur : Créer un produit avec une référence déjà existante -> 409 Conflict attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-001",
+  "libelle": "Produit Doublon",
+  "description": null,
+  "prix": 10.00,
+  "visuelBase64": null
+}
+
+### 14. Test d'erreur : Créer un produit avec un prix négatif -> 400 Bad Request attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-003",
+  "libelle": "Produit Prix Invalide",
+  "description": null,
+  "prix": -50.00,
+  "visuelBase64": null
+}
+
+### 15. Lister tous les produits (triés par prix décroissant) -> 200 OK attendu
+GET {{host}}/api/produits?page=1&pageSize=20&sortBy=prix&desc=true
+Accept: application/json
+
+### 16. Filtrer les produits par colonne (référence et libellé) -> 200 OK attendu
+GET {{host}}/api/produits?reference=PROD&libelle=souris
+Accept: application/json
+
+### 17. Récupérer le détail du produit 2 (avec son visuel Base64) -> 200 OK attendu
+GET {{host}}/api/produits/2
+Accept: application/json
+
+### 18. Modifier le produit 2 -> 204 No Content attendu
+PUT {{host}}/api/produits/2
+Content-Type: application/json
+
+{
+  "reference": "PROD-002",
+  "libelle": "Souris Sans Fil Ergonomique V2",
+  "description": "Capteur optique 4000 DPI",
+  "prix": 49.90,
+  "visuelBase64": null
+}
+
+### 19. Supprimer le produit 2 -> 204 No Content attendu
+DELETE {{host}}/api/produits/2

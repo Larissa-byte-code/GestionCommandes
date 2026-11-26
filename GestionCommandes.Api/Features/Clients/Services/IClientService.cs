@@ -1,5 +1,6 @@
 // GestionCommandes.Api/Features/Clients/Services/IClientService.cs
 using GestionCommandes.Api.Features.Clients.DTOs;
+using GestionCommandes.Api.Shared;
 
 namespace GestionCommandes.Api.Features.Clients.Services;
 
@@ -9,6 +10,10 @@ public interface IClientService
         int? page,
         int? pageSize,
         string? search,
+        string? civilite,
+        string? nom,
+        string? prenom,
+        string? email,
         string? sortBy,
         bool desc,
         CancellationToken cancellationToken = default);

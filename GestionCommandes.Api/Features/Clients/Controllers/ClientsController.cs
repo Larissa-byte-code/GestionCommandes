@@ -1,6 +1,7 @@
 // GestionCommandes.Api/Features/Clients/Controllers/ClientsController.cs
 using GestionCommandes.Api.Features.Clients.DTOs;
 using GestionCommandes.Api.Features.Clients.Services;
+using GestionCommandes.Api.Shared;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GestionCommandes.Api.Features.Clients.Controllers;
@@ -14,11 +15,17 @@ public class ClientsController(IClientService clientService) : ControllerBase
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
         [FromQuery] string? search,
+        [FromQuery] string? civilite,
+        [FromQuery] string? nom,
+        [FromQuery] string? prenom,
+        [FromQuery] string? email,
         [FromQuery] string? sortBy,
         [FromQuery] bool desc = false,
         CancellationToken cancellationToken = default)
     {
-        var result = await clientService.GetPagedAsync(page, pageSize, search, sortBy, desc, cancellationToken);
+        var result = await clientService.GetPagedAsync(
+            page, pageSize, search, civilite, nom, prenom, email, sortBy, desc, cancellationToken);
+
         return Ok(result);
     }
 
