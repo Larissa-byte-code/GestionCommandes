@@ -65,3 +65,81 @@ Accept: application/json
 ### 10. Test Combiné Complet : Filtre + Tri + Pagination
 GET {{host}}/api/clients?page=1&pageSize=10&civilite=Mme&sortBy=nom&desc=false
 Accept: application/json
+###############################################################################
+# MODULE PRODUITS (Suite des tests à partir de 11)
+###############################################################################
+
+### 11. Créer un premier produit (sans visuel) -> 201 Created attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-001",
+  "libelle": "Ordinateur Portable Pro 15",
+  "description": "Intel Core i7, 16 Go RAM, SSD 512 Go",
+  "prix": 1250.00,
+  "visuelBase64": null
+}
+
+### 12. Créer un deuxième produit (avec visuel Base64) -> 201 Created attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-002",
+  "libelle": "Souris Sans Fil Ergonomique",
+  "description": "Capteur optique haute précision",
+  "prix": 45.50,
+  "visuelBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+}
+
+### 13. Test d'erreur : Créer un produit avec une référence déjà existante -> 409 Conflict attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-001",
+  "libelle": "Produit Doublon",
+  "description": null,
+  "prix": 10.00,
+  "visuelBase64": null
+}
+
+### 14. Test d'erreur : Créer un produit avec un prix négatif -> 400 Bad Request attendu
+POST {{host}}/api/produits
+Content-Type: application/json
+
+{
+  "reference": "PROD-003",
+  "libelle": "Produit Prix Invalide",
+  "description": null,
+  "prix": -50.00,
+  "visuelBase64": null
+}
+
+### 15. Lister tous les produits (triés par prix décroissant) -> 200 OK attendu
+GET {{host}}/api/produits?page=1&pageSize=20&sortBy=prix&desc=true
+Accept: application/json
+
+### 16. Filtrer les produits par colonne (référence et libellé) -> 200 OK attendu
+GET {{host}}/api/produits?reference=PROD&libelle=souris
+Accept: application/json
+
+### 17. Récupérer le détail du produit 2 (avec son visuel Base64) -> 200 OK attendu
+GET {{host}}/api/produits/2
+Accept: application/json
+
+### 18. Modifier le produit 2 -> 204 No Content attendu
+PUT {{host}}/api/produits/2
+Content-Type: application/json
+
+{
+  "reference": "PROD-002",
+  "libelle": "Souris Sans Fil Ergonomique V2",
+  "description": "Capteur optique 4000 DPI",
+  "prix": 49.90,
+  "visuelBase64": null
+}
+
+### 19. Supprimer le produit 2 -> 204 No Content attendu
+DELETE {{host}}/api/produits/2
