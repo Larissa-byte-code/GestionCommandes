@@ -3,6 +3,7 @@ using GestionCommandes.Api.Data;
 using GestionCommandes.Api.Features.Clients.Services;
 using GestionCommandes.Api.Features.Produits.Services;
 using GestionCommandes.Api.Features.Commandes.Services;
+using GestionCommandes.Api.Features.LignesCommande.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ builder.Services.AddControllers();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IProduitService, ProduitService>();
 builder.Services.AddScoped<ICommandeService, CommandeService>();
+builder.Services.AddScoped<ILigneCommandeService, LigneCommandeService>();
 
 builder.Services.AddCors(options =>
 {

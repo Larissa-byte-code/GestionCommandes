@@ -236,3 +236,52 @@ DELETE {{host}}/api/produits/1
 
 ### 30. Supprimer la commande 1 (supprime aussi ses lignes automatiquement) -> 204 No Content attendu
 DELETE {{host}}/api/commandes/1
+###############################################################################
+# MODULE LIGNES DE COMMANDE (Suite des tests à partir de 31)
+###############################################################################
+
+### 31. Lister toutes les lignes d'une commande existante -> 200 OK attendu
+GET {{host}}/api/lignescommande?commandeId=1
+Accept: application/json
+
+### 32. Ajouter une nouvelle ligne à la commande 2 (ex: Produit 2, quantité 3) -> 201 Created attendu
+POST {{host}}/api/lignescommande
+Content-Type: application/json
+
+{
+  "idCommande": 2,
+  "produitId": 1,
+  "quantite": 3
+}
+
+### 33. Vérifier que le Total de la commande 1 a bien été recalculé automatiquement -> 200 OK attendu
+GET {{host}}/api/commandes/1
+Accept: application/json
+
+### 34. Modifier la quantité de la ligne 4(passer de 3 à 5) -> 204 No Content attendu
+PUT {{host}}/api/lignescommande/4
+Content-Type: application/json
+
+{
+  "produitId": 1,
+  "quantite": 5
+}
+
+### 35. Test d'erreur : Ajouter une ligne avec quantité 0 -> 400 Bad Request attendu
+POST {{host}}/api/lignescommande
+Content-Type: application/json
+
+{
+  "idCommande": 1,
+  "produitId": 1,
+  "quantite": 0
+}
+
+### 36. Supprimer la ligne 4 (autorisé car il reste la ligne 1 sur la commande) -> 204 No Content attendu
+DELETE {{host}}/api/lignescommande/4
+
+### 37. Test d'intégrité : Tenter de supprimer la dernière ligne restante de la commande -> 409 Conflict attendu
+DELETE {{host}}/api/lignescommande/1
+### 38. Vérifier le recalcul automatique du total de la commande 2 -> 200 OK attendu
+GET {{host}}/api/commandes/2
+Accept: application/json
