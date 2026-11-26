@@ -1,10 +1,14 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, HTMLInputTypeAttribute } from "react";
-import type { Civilite, CreateClientDTO } from "../types/client";
+import type { Civilite, Client, CreateClientDTO } from "../types/client";
 
 interface ClientFormProps {
-  onSubmit: (client: CreateClientDTO) => Promise<boolean>;
+  /** Si fourni : mode modification (formulaire pré-rempli). */
+  initialClient?: Client;
+  submitLabel: string;
   isLoading: boolean;
+  onSubmit: (client: CreateClientDTO) => Promise<boolean>;
+  onCancel: () => void;
 }
 
 type FormState = Omit<CreateClientDTO, "photoBase64">;
@@ -70,6 +74,20 @@ const INPUT_CLASS =
   "placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 " +
   "disabled:cursor-not-allowed disabled:bg-slate-100";
 
+function toFormState(client: Client): FormState {
+  return {
+    civilite: client.civilite,
+    nom: client.nom,
+    prenom: client.prenom,
+    adresse: client.adresse,
+    codePostal: client.codePostal,
+    ville: client.ville,
+    pays: client.pays,
+    telephone: client.telephone,
+    email: client.email,
+  };
+}
+
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -83,9 +101,23 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export function ClientForm({ onSubmit, isLoading }: ClientFormProps) {
-  const [values, setValues] = useState<FormState>(INITIAL_STATE);
-  const [photoBase64, setPhotoBase64] = useState<string | null>(null);
+function toImageSrc(photo: string): string {
+  return photo.startsWith("data:") ? photo : `data:image/jpeg;base64,${photo}`;
+}
+
+export function ClientForm({
+  initialClient,
+  submitLabel,
+  isLoading,
+  onSubmit,
+  onCancel,
+}: ClientFormProps) {
+  const [values, setValues] = useState<FormState>(() =>
+    initialClient ? toFormState(initialClient) : INITIAL_STATE,
+  );
+  const [photoBase64, setPhotoBase64] = useState<string | null>(
+    initialClient?.photoBase64 ?? null,
+  );
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -101,27 +133,29 @@ export function ClientForm({ onSubmit, isLoading }: ClientFormProps) {
     }
   };
 
-  const resetPhoto = () => {
-    setPhotoBase64(null);
+  const clearFileInput = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const removePhoto = () => {
+    setPhotoBase64(null);
+    setPhotoError(null);
+    clearFileInput();
   };
 
   const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setPhotoError(null);
+    if (!file) return; // sélection annulée : on conserve la photo actuelle
 
-    if (!file) {
-      setPhotoBase64(null);
-      return;
-    }
     if (!file.type.startsWith("image/")) {
       setPhotoError("Le fichier sélectionné n'est pas une image.");
-      resetPhoto();
+      clearFileInput();
       return;
     }
     if (file.size > MAX_PHOTO_SIZE) {
       setPhotoError("L'image dépasse 2 Mo.");
-      resetPhoto();
+      clearFileInput();
       return;
     }
 
@@ -131,14 +165,14 @@ export function ClientForm({ onSubmit, isLoading }: ClientFormProps) {
       setPhotoError(
         err instanceof Error ? err.message : "Lecture de l'image impossible.",
       );
-      resetPhoto();
+      clearFileInput();
     }
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const dto: CreateClientDTO = {
+    await onSubmit({
       civilite: values.civilite,
       nom: values.nom.trim(),
       prenom: values.prenom.trim(),
@@ -149,23 +183,11 @@ export function ClientForm({ onSubmit, isLoading }: ClientFormProps) {
       telephone: values.telephone.trim(),
       email: values.email.trim(),
       photoBase64,
-    };
-
-    const success = await onSubmit(dto);
-    if (success) {
-      setValues(INITIAL_STATE);
-      setPhotoError(null);
-      resetPhoto();
-    }
+    });
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-    >
-      <h2 className="text-lg font-semibold text-slate-900">Nouveau client</h2>
-
+    <form onSubmit={handleSubmit} className="space-y-5">
       <fieldset
         disabled={isLoading}
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
@@ -221,11 +243,20 @@ export function ClientForm({ onSubmit, isLoading }: ClientFormProps) {
           </label>
           <div className="flex items-center gap-4">
             {photoBase64 && (
-              <img
-                src={photoBase64}
-                alt="Aperçu"
-                className="h-14 w-14 rounded-full object-cover ring-2 ring-indigo-100"
-              />
+              <div className="flex shrink-0 flex-col items-center gap-1">
+                <img
+                  src={toImageSrc(photoBase64)}
+                  alt="Aperçu"
+                  className="h-14 w-14 rounded-full object-cover ring-2 ring-indigo-100"
+                />
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Retirer
+                </button>
+              </div>
             )}
             <input
               ref={fileInputRef}
@@ -242,13 +273,23 @@ export function ClientForm({ onSubmit, isLoading }: ClientFormProps) {
         </div>
       </fieldset>
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="inline-flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-      >
-        {isLoading ? "Enregistrement…" : "Enregistrer le client"}
-      </button>
+      <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isLoading}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        >
+          Annuler
+        </button>
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isLoading ? "Enregistrement…" : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

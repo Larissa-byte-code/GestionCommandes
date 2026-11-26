@@ -14,7 +14,33 @@ export interface CreateClientDTO {
   photoBase64: string | null;
 }
 
-/** Client tel qu'affiché (l'id est renseigné si l'API le renvoie). */
+export type UpdateClientDTO = CreateClientDTO;
+
+/** Client tel qu'affiché (l'id est renseigné par l'API). */
 export interface Client extends CreateClientDTO {
   id?: number | string;
+}
+
+/** Colonnes triables (query param `sortBy`). */
+export type SortableField = "civilite" | "nom" | "prenom" | "email";
+
+/** Filtres par colonne ("" = pas de filtre). */
+export interface ClientFilters {
+  civilite: Civilite | "";
+  nom: string;
+  prenom: string;
+  email: string;
+}
+
+export interface ClientQuery {
+  page: number;
+  pageSize: number;
+  filters: ClientFilters;
+  sortBy: SortableField | null;
+  desc: boolean;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
 }
