@@ -1,83 +1,67 @@
 @host = http://localhost:5275
 
-### 1. Créer un premier client (sans photo)
+### 1. Préparation : Créer un client "M." (AUBERT Franck)
 POST {{host}}/api/clients
 Content-Type: application/json
 
 {
   "civilite": "M.",
-  "nom": "Rakoto",
-  "prenom": "Hery",
-  "adresse": "Lot II M 45 Antsakaviro",
-  "codePostal": "101",
-  "ville": "Antananarivo",
-  "pays": "Madagascar",
-  "telephone": "0341234567",
-  "email": "hery.rakoto@exemple.mg",
+  "nom": "AUBERT",
+  "prenom": "Franck",
+  "adresse": "411 place de Joinville",
+  "codePostal": "30000",
+  "ville": "Nîmes",
+  "pays": "FRANCE",
+  "telephone": "+33 4 27 69 54 01",
+  "email": "aubert.franck@tames.fr",
   "photoBase64": null
 }
 
-### 2. Créer un deuxième client (avec photo Base64)
+### 2. Préparation : Créer un client "Mme" (AUCLAIR Lothaire)
 POST {{host}}/api/clients
 Content-Type: application/json
 
 {
   "civilite": "Mme",
-  "nom": "Rasoanaivo",
-  "prenom": "Fara",
-  "adresse": "15 Avenue de l'Indépendance",
+  "nom": "AUCLAIR",
+  "prenom": "Lothaire",
+  "adresse": "12 Rue des Lilas",
   "codePostal": "101",
   "ville": "Antananarivo",
   "pays": "Madagascar",
-  "telephone": "0329876543",
-  "email": "fara.rasoanaivo@exemple.mg",
-  "photoBase64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-}
-
-### 3. Lister les clients (pagination par défaut)
-GET {{host}}/api/clients
-Accept: application/json
-
-### 4. Rechercher et trier les clients
-GET {{host}}/api/clients?page=1&pageSize=10&search=rakoto&sortBy=nom&desc=false
-Accept: application/json
-
-### 5. Récupérer le détail du client 1 (avec photo)
-GET {{host}}/api/clients/1
-Accept: application/json
-
-### 6. Modifier le client 1
-PUT {{host}}/api/clients/1
-Content-Type: application/json
-
-{
-  "civilite": "M.",
-  "nom": "Rakoto",
-  "prenom": "Hery Jean",
-  "adresse": "Ambohibao",
-  "codePostal": "105",
-  "ville": "Antananarivo",
-  "pays": "Madagascar",
-  "telephone": "0340000000",
-  "email": "hery.rakoto@exemple.mg",
+  "telephone": "0341122334",
+  "email": "auclair.lothaire@precilia.com",
   "photoBase64": null
 }
 
-### 7. Test d'erreur : Créer un client avec une image Base64 invalide (400 Bad Request)
-POST {{host}}/api/clients
-Content-Type: application/json
-
-{
-  "civilite": "M.",
-  "nom": "Test",
-  "prenom": "Erreur",
-  "email": "test.erreur@exemple.mg",
-  "photoBase64": "chaine-base64-invalide!!!"
-}
-
-### 8. Test d'erreur : Récupérer un client inexistant (404 Not Found)
-GET {{host}}/api/clients/99999
+### 3. Test Filtre : Uniquement les "Mme" (entonnoir colonne Civilité)
+GET {{host}}/api/clients?civilite=Mme
 Accept: application/json
 
-### 9. Supprimer le client 2
-DELETE {{host}}/api/clients/2
+### 4. Test Filtre : Partiel sur le Nom (entonnoir colonne Nom)
+GET {{host}}/api/clients?nom=aub
+Accept: application/json
+
+### 5. Test Filtre : Partiel sur le Prénom (entonnoir colonne Prénom)
+GET {{host}}/api/clients?prenom=loth
+Accept: application/json
+
+### 6. Test Filtre : Partiel sur l'Email (entonnoir colonne Email)
+GET {{host}}/api/clients?email=precilia.com
+Accept: application/json
+
+### 7. Test Filtre combiné : Civilité = "M." ET Nom contient "au"
+GET {{host}}/api/clients?civilite=M.&nom=au
+Accept: application/json
+
+### 8. Test Tri : Trier par Civilité croissante (M. avant Mme, comme sur l'écran WinDev)
+GET {{host}}/api/clients?sortBy=civilite&desc=false
+Accept: application/json
+
+### 9. Test Tri : Trier par Civilité décroissante (Mme avant M.)
+GET {{host}}/api/clients?sortBy=civilite&desc=true
+Accept: application/json
+
+### 10. Test Combiné Complet : Filtre + Tri + Pagination
+GET {{host}}/api/clients?page=1&pageSize=10&civilite=Mme&sortBy=nom&desc=false
+Accept: application/json
