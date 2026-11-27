@@ -26,7 +26,9 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function readClientId(value: Record<string, unknown>): number | string | undefined {
+function readClientId(
+  value: Record<string, unknown>,
+): number | string | undefined {
   for (const key of ["id", "idClient", "IDClient"]) {
     const id = value[key];
     if (typeof id === "number" || typeof id === "string") return id;
@@ -204,6 +206,20 @@ export async function getClientById(
   if (client === null) throw new ApiError("Client introuvable.", 404);
 
   return { ...client, id: client.id ?? id };
+}
+
+/** Charge les clients pour un <select> (sans filtre ni tri). */
+export async function getClientsForSelect(
+  signal?: AbortSignal,
+): Promise<Client[]> {
+  const { text } = await request(`${BASE_URL}?page=1&pageSize=200`, {
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  const data: unknown = text ? parseJson(text) : [];
+  return readItems(data)
+    .map(toClient)
+    .filter((client): client is Client => client !== null);
 }
 /* ------------------------- Écriture (POST / PUT / DELETE) ------------------------- */
 

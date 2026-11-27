@@ -3,10 +3,19 @@ import { ClientCreatePage } from "./features/Clients/pages/ClientCreatePage";
 import { ClientEditPage } from "./features/Clients/pages/ClientEditPage";
 import { ClientsPage } from "./features/Clients/pages/ClientsPage";
 import { clientPaths } from "./features/Clients/paths";
+import { ProduitsPage } from "./features/Produits/pages/ProduitsPage";
+import {
+  ProduitCreatePage,
+  ProduitEditPage,
+} from "./features/Produits/pages/ProduitFormPage";
+import { ProduitDetailsPage } from "./features/Produits/pages/ProduitDetailsPage";
+import { CommandeDetailsPage } from "./features/Commandes/pages/CommandeDetailsPage";
+import { CommandeCreatePage } from "./features/Commandes/pages/CommandeCreatePage";
+import { CommandesPage } from "./features/Commandes/pages/CommandesPage";
 
 function NotFound() {
   return (
-    <main >
+    <main>
       <h1 className="text-2xl font-bold text-slate-900">Page introuvable</h1>
       <Link
         to={clientPaths.list}
@@ -30,6 +39,14 @@ export default function App() {
           element={<ClientEditPage />}
         />
         <Route path="*" element={<NotFound />} />
+        <Route path="produits" element={<ProduitsPage />} />
+        <Route path="produits/nouveau" element={<ProduitCreatePage />} />
+        <Route path="produits/:id" element={<ProduitDetailsPage />} />
+        <Route path="produits/:id/modifier" element={<ProduitEditPage />} />
+
+        <Route path="commandes" element={<CommandesPage />} />
+        <Route path="commandes/nouvelle" element={<CommandeCreatePage />} />
+        <Route path="commandes/:id" element={<CommandeDetailsPage />} />
       </Routes>
     </BrowserRouter>
   );
