@@ -1,8 +1,9 @@
 // GestionCommandes.Api/Program.cs
 using GestionCommandes.Api.Data;
-using GestionCommandes.Api.Features.Commandes.Services;
 using GestionCommandes.Api.Features.Clients.Services;
 using GestionCommandes.Api.Features.Produits.Services;
+using GestionCommandes.Api.Features.Commandes.Services;
+using GestionCommandes.Api.Features.LignesCommande.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,16 +16,13 @@ builder.Services.AddControllers();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IProduitService, ProduitService>();
 builder.Services.AddScoped<ICommandeService, CommandeService>();
-
-var allowedOrigins =
-    builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:5173"];
+builder.Services.AddScoped<ILigneCommandeService, LigneCommandeService>();
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactDev", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
+        policy.WithOrigins("http://localhost:5173")
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
