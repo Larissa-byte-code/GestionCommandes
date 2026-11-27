@@ -100,13 +100,24 @@ export function ClientsPage() {
               Recherchez, triez, modifiez ou supprimez vos clients.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={goToCreate}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
-          >
-            + Nouveau client
-          </button>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              onClick={() => {
+                navigate("/produits");
+              }}
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            >
+              Voir produits
+            </button>
+            <button
+              type="button"
+              onClick={goToCreate}
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            >
+              + Nouveau client
+            </button>
+          </div>
         </header>
 
         {successMessage && (
