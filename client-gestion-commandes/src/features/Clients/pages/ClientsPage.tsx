@@ -175,8 +175,13 @@ export function ClientsPage() {
           client={clientToView}
           onClose={() => setClientToView(null)}
           onViewOrders={() => {
+            const clientId = Number(clientToView.id);
             setClientToView(null);
-            navigate("/commandes");
+            navigate(
+              Number.isSafeInteger(clientId) && clientId > 0
+                ? `/commandes?clientId=${clientId}`
+                : "/commandes",
+            );
           }}
           onEdit={() => {
             const client = clientToView;

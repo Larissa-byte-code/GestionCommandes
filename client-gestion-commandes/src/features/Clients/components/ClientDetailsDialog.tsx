@@ -81,7 +81,7 @@ export function ClientDetailsDialog({
           onClick={onViewOrders}
           className="rounded-lg border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300"
         >
-          Voir les commandes
+          Voir les commandes du client
         </button>
         <button
           type="button"

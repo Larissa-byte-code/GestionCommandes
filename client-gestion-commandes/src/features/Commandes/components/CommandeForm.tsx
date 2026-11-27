@@ -1,15 +1,17 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "../../../components/ui/Button";
-import { Field } from "../../../components/ui/Field";
 import { formatPrice } from "../../../lib/format";
-import {  type Client } from "../../Clients/types/client";
+import type { Client } from "../../Clients/types/client";
 import type { Produit } from "../../Produits/types/Produit";
+import type { Commande } from "../types/Commande";
 import type { CreateCommandeDTO } from "../types/CreateCommandeDTO";
-import { clientLabel } from "../utils/clientName"
+import { clientLabel } from "../utils/clientName";
 
 interface Props {
   clients: Client[];
   produits: Produit[];
+  initial?: Commande;
+  initialClientId?: number;
   submitting: boolean;
   error: string | null;
   onSubmit: (dto: CreateCommandeDTO) => void;
@@ -26,6 +28,8 @@ interface LineErrors {
   quantite?: string;
 }
 
+const INPUT_CLASS =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200";
 const round2 = (n: number) => Math.round(n * 100) / 100;
 let nextKey = 1;
 const newLine = (): LineDraft => ({
@@ -37,13 +41,25 @@ const newLine = (): LineDraft => ({
 export function CommandeForm({
   clients,
   produits,
+  initial,
+  initialClientId,
   submitting,
   error,
   onSubmit,
   onCancel,
 }: Props) {
-  const [clientId, setClientId] = useState("");
-  const [lines, setLines] = useState<LineDraft[]>(() => [newLine()]);
+  const [clientId, setClientId] = useState(() =>
+    String(initial?.clientId ?? initialClientId ?? ""),
+  );
+  const [lines, setLines] = useState<LineDraft[]>(() =>
+    initial
+      ? initial.lignes.map((line) => ({
+          key: nextKey++,
+          produitId: String(line.produitId),
+          quantite: String(line.quantite),
+        }))
+      : [newLine()],
+  );
   const [clientError, setClientError] = useState<string>();
   const [linesError, setLinesError] = useState<string>();
   const [lineErrors, setLineErrors] = useState<Record<number, LineErrors>>({});
@@ -121,21 +137,37 @@ export function CommandeForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {error && (
-        <div className="alert alert--error form-error" role="alert">
+        <div
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
-      <div className="card">
-        <h2>Client</h2>
-        <Field id="client" label="Client" required error={clientError}>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">Client</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Choisissez le client associé à cette commande.
+          </p>
+        </div>
+        <div>
+          <label
+            htmlFor="client"
+            className="mb-1.5 block text-sm font-medium text-slate-700"
+          >
+            Client <span className="text-red-600" aria-hidden="true">*</span>
+          </label>
           <select
             id="client"
-            className={`select${clientError ? " input--error" : ""}`}
+            className={`${INPUT_CLASS} ${clientError ? "border-red-500 focus:border-red-500 focus:ring-red-200" : ""}`}
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
+            aria-invalid={Boolean(clientError)}
+            aria-describedby={clientError ? "client-error" : undefined}
           >
             <option value="">— Sélectionner un client —</option>
             {clients.map((c) => (
@@ -145,34 +177,60 @@ export function CommandeForm({
               </option>
             ))}
           </select>
-        </Field>
-      </div>
+          {clientError && (
+            <p id="client-error" className="mt-1 text-sm text-red-600" role="alert">
+              {clientError}
+            </p>
+          )}
+        </div>
+      </section>
 
-      <div className="card">
-        <h2>Produits commandés</h2>
+      <section className="border-t border-slate-200 pt-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+                Produits commandés
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Ajoutez les produits et les quantités souhaitées.
+            </p>
+          </div>
+        </div>
+
         {linesError && (
           <div
-            className="alert alert--error"
+            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
             role="alert"
-            style={{ marginBottom: ".75rem" }}
           >
             {linesError}
           </div>
         )}
-        <div className="lines">
+
+        <div className="mt-4 space-y-3">
           {parsed.map((l, index) => {
             const le = lineErrors[l.key] ?? {};
             return (
-              <div className="line" key={l.key}>
-                <div className="line__cell line__cell--product">
-                  <span className="line__label">Produit</span>
+              <div
+                className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-12"
+                key={l.key}
+              >
+                <div className="lg:col-span-5">
+                  <label
+                    htmlFor={`product-${l.key}`}
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    Produit
+                  </label>
                   <select
+                    id={`product-${l.key}`}
                     aria-label={`Produit ligne ${index + 1}`}
-                    className={`select${le.produit ? " input--error" : ""}`}
+                    className={`${INPUT_CLASS} ${le.produit ? "border-red-500 focus:border-red-500 focus:ring-red-200" : ""}`}
                     value={l.produitId}
                     onChange={(e) =>
                       updateLine(l.key, { produitId: e.target.value })
                     }
+                    aria-invalid={Boolean(le.produit)}
+                    aria-describedby={le.produit ? `product-error-${l.key}` : undefined}
                   >
                     <option value="">— Sélectionner un produit —</option>
                     {produits.map((p) => (
@@ -182,16 +240,26 @@ export function CommandeForm({
                     ))}
                   </select>
                   {le.produit && (
-                    <span className="field-error" role="alert">
+                    <p
+                      id={`product-error-${l.key}`}
+                      className="mt-1 text-sm text-red-600"
+                      role="alert"
+                    >
                       {le.produit}
-                    </span>
+                    </p>
                   )}
                 </div>
-                <div className="line__cell">
-                  <span className="line__label">Quantité</span>
+                <div className="lg:col-span-2">
+                  <label
+                    htmlFor={`quantity-${l.key}`}
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    Quantité
+                  </label>
                   <input
+                    id={`quantity-${l.key}`}
                     aria-label={`Quantité ligne ${index + 1}`}
-                    className={`input${le.quantite ? " input--error" : ""}`}
+                    className={`${INPUT_CLASS} ${le.quantite ? "border-red-500 focus:border-red-500 focus:ring-red-200" : ""}`}
                     type="number"
                     min={1}
                     step={1}
@@ -200,29 +268,40 @@ export function CommandeForm({
                     onChange={(e) =>
                       updateLine(l.key, { quantite: e.target.value })
                     }
+                    aria-invalid={Boolean(le.quantite)}
+                    aria-describedby={le.quantite ? `quantity-error-${l.key}` : undefined}
                   />
                   {le.quantite && (
-                    <span className="field-error" role="alert">
+                    <p
+                      id={`quantity-error-${l.key}`}
+                      className="mt-1 text-sm text-red-600"
+                      role="alert"
+                    >
                       {le.quantite}
-                    </span>
+                    </p>
                   )}
                 </div>
-                <div className="line__cell">
-                  <span className="line__label">Prix unitaire</span>
-                  <span className="line__value">
+                <div className="lg:col-span-2">
+                  <span className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Prix unitaire
+                  </span>
+                  <span className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums text-slate-700">
                     {l.produit ? formatPrice(l.produit.prix) : "—"}
                   </span>
                 </div>
-                <div className="line__cell">
-                  <span className="line__label">Sous-total</span>
-                  <span className="line__value">
-                    <strong>{l.produit ? formatPrice(l.subtotal) : "—"}</strong>
+                <div className="lg:col-span-2">
+                  <span className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Sous-total
+                  </span>
+                  <span className="block rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold tabular-nums text-slate-900">
+                    {l.produit ? formatPrice(l.subtotal) : "—"}
                   </span>
                 </div>
-                <div className="line__cell line__remove">
+                <div className="flex items-end justify-start lg:col-span-1 lg:justify-end">
                   <Button
                     variant="ghost"
                     small
+                    className="rounded-lg px-2 py-2 text-sm font-medium text-red-600 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200"
                     onClick={() => removeLine(l.key)}
                     aria-label={`Supprimer la ligne ${index + 1}`}
                   >
@@ -233,27 +312,42 @@ export function CommandeForm({
             );
           })}
         </div>
-        <div style={{ marginTop: ".75rem" }}>
-          <Button onClick={() => setLines((prev) => [...prev, newLine()])}>
-            + Ajouter un produit
-          </Button>
-        </div>
-        <p className="muted" style={{ fontSize: ".82rem", marginBottom: 0 }}>
-          Les prix affichés sont indicatifs : le serveur les vérifie et
-          recalcule le total à l’enregistrement.
-        </p>
-        <div className="total-bar">
-          <span>Total</span>
-          <strong>{formatPrice(total)}</strong>
-        </div>
-      </div>
 
-      <div className="form-actions">
-        <Button onClick={onCancel} disabled={submitting}>
+        <Button
+          className="mt-4 rounded-lg border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          onClick={() => setLines((prev) => [...prev, newLine()])}
+        >
+          + Ajouter un produit
+        </Button>
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          Les prix affichés sont indicatifs : le serveur les vérifie et recalcule
+          le total à l’enregistrement.
+        </p>
+        <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-900 px-4 py-4 text-white">
+          <span className="text-sm font-medium text-slate-300">Total estimé</span>
+          <strong className="text-xl font-bold tabular-nums">{formatPrice(total)}</strong>
+        </div>
+      </section>
+
+      <div className="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
+        <Button
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={onCancel}
+          disabled={submitting}
+        >
           Annuler
         </Button>
-        <Button type="submit" variant="primary" disabled={submitting}>
-          {submitting ? "Enregistrement…" : "Créer la commande"}
+        <Button
+          type="submit"
+          variant="primary"
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={submitting}
+        >
+          {submitting
+            ? "Enregistrement…"
+            : initial
+              ? "Enregistrer les modifications"
+              : "Créer la commande"}
         </Button>
       </div>
     </form>

@@ -34,9 +34,14 @@ export function useCommandeMutations() {
     (dto: CreateCommandeDTO) => run(() => commandeService.create(dto)),
     [run],
   );
+  const update = useCallback(
+    (id: number, dto: CreateCommandeDTO) =>
+      run(() => commandeService.update(id, dto)),
+    [run],
+  );
   const remove = useCallback(
     (id: number) => run(() => commandeService.remove(id)),
     [run],
   );
-  return { create, remove, submitting, error, fieldErrors };
+  return { create, update, remove, submitting, error, fieldErrors };
 }

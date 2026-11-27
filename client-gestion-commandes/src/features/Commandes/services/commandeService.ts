@@ -78,11 +78,15 @@ const mapCommande = (c: CommandeApi): Commande => ({
 });
 
 export const commandeService = {
-  async list(page: number, pageSize: number): Promise<Paged<CommandeSummary>> {
+  async list(
+    page: number,
+    pageSize: number,
+    clientId?: number,
+  ): Promise<Paged<CommandeSummary>> {
     try {
       const { data } = await apiClient.get<
         CommandeApi[] | { items: CommandeApi[]; totalCount: number }
-      >(BASE, { params: { page, pageSize } });
+      >(BASE, { params: { page, pageSize, clientId } });
       const paged = normalizePaged(data, page, pageSize);
       return { ...paged, items: paged.items.map(mapSummary) };
     } catch (e) {
@@ -105,6 +109,17 @@ export const commandeService = {
     } catch (e) {
       throw toApiError(e, {
         notFound: "Le client ou un produit sélectionné n’existe plus.",
+      });
+    }
+  },
+
+  async update(id: number, dto: CreateCommandeDTO): Promise<void> {
+    try {
+      await apiClient.put(`${BASE}/${id}`, dto);
+    } catch (e) {
+      throw toApiError(e, {
+        notFound: NOT_FOUND,
+        conflict: "Cette commande ne peut plus être modifiée.",
       });
     }
   },

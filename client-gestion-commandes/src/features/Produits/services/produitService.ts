@@ -12,6 +12,19 @@ const BASE = "/api/produits";
 const NOT_FOUND = "Ce produit est introuvable. Il a peut-être été supprimé.";
 const CONFLICT = "Cette référence existe déjà. Choisissez une autre référence.";
 
+interface ProduitApi extends Omit<Produit, "id"> {
+  id?: number;
+  idProduit?: number;
+  IDProduit?: number;
+}
+
+function mapProduit(produit: ProduitApi): Produit {
+  return {
+    ...produit,
+    id: produit.id ?? produit.idProduit ?? produit.IDProduit ?? 0,
+  };
+}
+
 export const produitService = {
   async list(filters: ProduitFilters): Promise<Paged<Produit>> {
     const params: Record<string, string | number | boolean> = {
@@ -26,9 +39,10 @@ export const produitService = {
     }
     try {
       const { data } = await apiClient.get<
-        Produit[] | { items: Produit[]; totalCount: number }
+        ProduitApi[] | { items: ProduitApi[]; totalCount: number }
       >(BASE, { params });
-      return normalizePaged(data, filters.page, filters.pageSize);
+      const paged = normalizePaged(data, filters.page, filters.pageSize);
+      return { ...paged, items: paged.items.map(mapProduit) };
     } catch (e) {
       throw toApiError(e);
     }
@@ -36,8 +50,8 @@ export const produitService = {
 
   async getById(id: number): Promise<Produit> {
     try {
-      const { data } = await apiClient.get<Produit>(`${BASE}/${id}`);
-      return data;
+      const { data } = await apiClient.get<ProduitApi>(`${BASE}/${id}`);
+      return mapProduit(data);
     } catch (e) {
       throw toApiError(e, { notFound: NOT_FOUND });
     }

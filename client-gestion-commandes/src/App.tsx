@@ -11,6 +11,7 @@ import {
 import { ProduitDetailsPage } from "./features/Produits/pages/ProduitDetailsPage";
 import { CommandeDetailsPage } from "./features/Commandes/pages/CommandeDetailsPage";
 import { CommandeCreatePage } from "./features/Commandes/pages/CommandeCreatePage";
+import { CommandeEditPage } from "./features/Commandes/pages/CommandeEditPage";
 import { CommandesPage } from "./features/Commandes/pages/CommandesPage";
 import { ToastProvider } from "./components/ui/Toast";
 
@@ -51,6 +52,10 @@ export default function App() {
 
           <Route path="commandes" element={<CommandesPage />} />
           <Route path="commandes/nouvelle" element={<CommandeCreatePage />} />
+          <Route
+            path="commandes/:id/modifier"
+            element={<CommandeEditPage />}
+          />
           <Route path="commandes/:id" element={<CommandeDetailsPage />} />
         </Routes>
       </ToastProvider>
