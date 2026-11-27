@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+﻿import { useState } from 'react'
+import { Link } from 'react-router'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { Pagination } from '../../../components/ui/Pagination'
 import { EmptyState, ErrorState, Loading } from '../../../components/ui/StateViews'
@@ -19,7 +19,7 @@ export function CommandesPage() {
     if (!toDelete) return
     const result = await mutations.remove(toDelete.id)
     if (result.ok) {
-      toast.success(`Commande ${toDelete.numero} supprimée.`)
+      toast.success(`Commande ${toDelete.numero} supprimÃ©e.`)
       if (list.commandes.length === 1 && list.page > 1) list.setPage(list.page - 1)
       else list.reload()
     } else {
@@ -35,11 +35,11 @@ export function CommandesPage() {
         <Link className="btn btn--primary" to="/commandes/nouvelle">Nouvelle commande</Link>
       </div>
       <div className="card">
-        {list.loading && list.commandes.length === 0 ? <Loading label="Chargement des commandes…" />
+        {list.loading && list.commandes.length === 0 ? <Loading label="Chargement des commandesâ€¦" />
           : list.error ? <ErrorState message={list.error} onRetry={list.reload} />
           : list.commandes.length === 0 ? (
             <EmptyState title="Aucune commande pour le moment.">
-              <Link className="btn btn--primary" to="/commandes/nouvelle">Créer la première commande</Link>
+              <Link className="btn btn--primary" to="/commandes/nouvelle">CrÃ©er la premiÃ¨re commande</Link>
             </EmptyState>
           ) : (
             <>
@@ -51,7 +51,7 @@ export function CommandesPage() {
       <ConfirmDialog
         open={toDelete !== null}
         title="Supprimer cette commande ?"
-        message={toDelete ? `La commande ${toDelete.numero} sera définitivement supprimée.` : ''}
+        message={toDelete ? `La commande ${toDelete.numero} sera dÃ©finitivement supprimÃ©e.` : ''}
         loading={mutations.submitting}
         onConfirm={confirmDelete}
         onCancel={() => setToDelete(null)}

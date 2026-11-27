@@ -4,6 +4,7 @@ import { Modal } from "./Modal";
 interface ClientDetailsDialogProps {
   client: Client;
   onClose: () => void;
+  onViewOrders: () => void;
   onEdit: () => void;
 }
 
@@ -21,6 +22,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 export function ClientDetailsDialog({
   client,
   onClose,
+  onViewOrders,
   onEdit,
 }: ClientDetailsDialogProps) {
   const fullName = `${client.civilite} ${client.prenom} ${client.nom}`;
@@ -73,6 +75,13 @@ export function ClientDetailsDialog({
           className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
           Fermer
+        </button>
+        <button
+          type="button"
+          onClick={onViewOrders}
+          className="rounded-lg border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+        >
+          Voir les commandes
         </button>
         <button
           type="button"

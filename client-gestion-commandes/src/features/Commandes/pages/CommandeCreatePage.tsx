@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+﻿import { Link, useNavigate } from "react-router";
 import { ErrorState, Loading } from "../../../components/ui/StateViews";
 import { useToast } from "../../../components/ui/Toast";
 import { CommandeForm } from "../components/CommandeForm";
@@ -14,7 +14,7 @@ export function CommandeCreatePage() {
 
   async function handleSubmit(dto: CreateCommandeDTO) {
     if ((await create(dto)).ok) {
-      toast.success("Commande créée avec succès.");
+      toast.success("Commande crÃ©Ã©e avec succÃ¨s.");
       navigate("/commandes");
     }
   }
@@ -23,7 +23,7 @@ export function CommandeCreatePage() {
     <>
       <div className="page-head">
         <h1>Nouvelle commande</h1>
-        <Link to="/commandes">← Retour à la liste</Link>
+        <Link to="/commandes">â† Retour Ã  la liste</Link>
       </div>
       {data.loading ? (
         <Loading />

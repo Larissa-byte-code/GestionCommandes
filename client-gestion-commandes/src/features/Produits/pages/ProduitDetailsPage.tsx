@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+﻿import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { ErrorState, Loading } from "../../../components/ui/StateViews";
@@ -19,7 +19,7 @@ export function ProduitDetailsPage() {
   async function handleDelete() {
     const result = await remove(id);
     if (result.ok) {
-      toast.success("Produit supprimé.");
+      toast.success("Produit supprimÃ©.");
       navigate("/produits");
     } else {
       toast.error(result.message);
@@ -31,8 +31,8 @@ export function ProduitDetailsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>{produit?.libelle ?? "Détail du produit"}</h1>
-          <Link to="/produits">← Retour à la liste</Link>
+          <h1>{produit?.libelle ?? "DÃ©tail du produit"}</h1>
+          <Link to="/produits">â† Retour Ã  la liste</Link>
         </div>
         {produit && (
           <div className="actions">
@@ -60,7 +60,7 @@ export function ProduitDetailsPage() {
       <ConfirmDialog
         open={confirming}
         title="Supprimer ce produit ?"
-        message="Cette action est définitive."
+        message="Cette action est dÃ©finitive."
         loading={submitting}
         onConfirm={handleDelete}
         onCancel={() => setConfirming(false)}

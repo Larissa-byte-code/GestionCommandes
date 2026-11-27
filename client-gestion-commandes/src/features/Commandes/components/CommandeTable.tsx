@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router";
 import { Button } from "../../../components/ui/Button";
 import { formatDate, formatPrice } from "../../../lib/format";
 import { clientLabel } from "../utils/clientName";
@@ -15,7 +15,7 @@ export function CommandeTable({ commandes, onDelete }: Props) {
       <table className="table">
         <thead>
           <tr>
-            <th>N°</th>
+            <th>NÂ°</th>
             <th>Client</th>
             <th className="hide-mobile">Date</th>
             <th className="num">Total</th>
@@ -39,14 +39,14 @@ export function CommandeTable({ commandes, onDelete }: Props) {
                 )}
               </td>
               <td className="hide-mobile">
-                {c.dateCommande ? formatDate(c.dateCommande) : "—"}
+                {c.dateCommande ? formatDate(c.dateCommande) : "â€”"}
               </td>
               <td className="num">{formatPrice(c.total)}</td>
               <td>
                 {c.statut ? (
                   <span className="badge">{c.statut}</span>
                 ) : (
-                  <span className="muted">—</span>
+                  <span className="muted">â€”</span>
                 )}
               </td>
               <td>

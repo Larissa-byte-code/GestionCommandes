@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router";
 import { Button } from "../../../components/ui/Button";
 import { formatPrice } from "../../../lib/format";
 import type { PriceSort } from "../hooks/useProduits";
@@ -12,7 +12,7 @@ interface Props {
   onDelete: (produit: Produit) => void;
 }
 
-const sortIcon: Record<PriceSort, string> = { none: "↕", asc: "↑", desc: "↓" };
+const sortIcon: Record<PriceSort, string> = { none: "â†•", asc: "â†‘", desc: "â†“" };
 const ariaSort: Record<PriceSort, "none" | "ascending" | "descending"> = {
   none: "none",
   asc: "ascending",
@@ -31,8 +31,8 @@ export function ProduitTable({
         <thead>
           <tr>
             <th>Visuel</th>
-            <th>Référence</th>
-            <th>Libellé</th>
+            <th>RÃ©fÃ©rence</th>
+            <th>LibellÃ©</th>
             <th className="num" aria-sort={ariaSort[priceSort]}>
               <button
                 type="button"

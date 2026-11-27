@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+﻿import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { ErrorState, Loading } from "../../../components/ui/StateViews";
@@ -19,7 +19,7 @@ export function CommandeDetailsPage() {
   async function handleDelete() {
     const result = await remove(id);
     if (result.ok) {
-      toast.success("Commande supprimée.");
+      toast.success("Commande supprimÃ©e.");
       navigate("/commandes");
     } else {
       toast.error(result.message);
@@ -32,9 +32,9 @@ export function CommandeDetailsPage() {
       <div className="page-head">
         <div>
           <h1>
-            {commande ? `Commande ${commande.numero}` : "Détail de la commande"}
+            {commande ? `Commande ${commande.numero}` : "DÃ©tail de la commande"}
           </h1>
-          <Link to="/commandes">← Retour à la liste</Link>
+          <Link to="/commandes">â† Retour Ã  la liste</Link>
         </div>
         {commande && (
           <Button variant="danger" onClick={() => setConfirming(true)}>
@@ -57,7 +57,7 @@ export function CommandeDetailsPage() {
       <ConfirmDialog
         open={confirming}
         title="Supprimer cette commande ?"
-        message="Cette action est définitive."
+        message="Cette action est dÃ©finitive."
         loading={submitting}
         onConfirm={handleDelete}
         onCancel={() => setConfirming(false)}

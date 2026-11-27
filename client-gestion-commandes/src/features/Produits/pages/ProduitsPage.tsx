@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+﻿import { useState } from "react";
+import { Link } from "react-router";
 import { Button } from "../../../components/ui/Button";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { Field } from "../../../components/ui/Field";
@@ -25,7 +25,7 @@ export function ProduitsPage() {
     if (!toDelete) return;
     const result = await mutations.remove(toDelete.id);
     if (result.ok) {
-      toast.success(`Produit « ${toDelete.libelle} » supprimé.`);
+      toast.success(`Produit Â« ${toDelete.libelle} Â» supprimÃ©.`);
       if (list.produits.length === 1 && list.page > 1)
         list.setPage(list.page - 1);
       else list.reload();
@@ -41,7 +41,7 @@ export function ProduitsPage() {
       <div className="page-head">
         <div>
           <h1>Produits</h1>
-          <p>Gérez votre catalogue.</p>
+          <p>GÃ©rez votre catalogue.</p>
         </div>
         <Link className="btn btn--primary" to="/produits/nouveau">
           Nouveau produit
@@ -50,7 +50,7 @@ export function ProduitsPage() {
 
       <div className="card">
         <div className="toolbar">
-          <Field id="f-reference" label="Référence">
+          <Field id="f-reference" label="RÃ©fÃ©rence">
             <input
               id="f-reference"
               className="input"
@@ -59,7 +59,7 @@ export function ProduitsPage() {
               placeholder="ex. PROD"
             />
           </Field>
-          <Field id="f-libelle" label="Libellé">
+          <Field id="f-libelle" label="LibellÃ©">
             <input
               id="f-libelle"
               className="input"
@@ -69,25 +69,25 @@ export function ProduitsPage() {
             />
           </Field>
           {list.hasFilters && (
-            <Button onClick={list.resetFilters}>Réinitialiser</Button>
+            <Button onClick={list.resetFilters}>RÃ©initialiser</Button>
           )}
         </div>
 
         {list.loading && list.produits.length === 0 ? (
-          <Loading label="Chargement des produits…" />
+          <Loading label="Chargement des produitsâ€¦" />
         ) : list.error ? (
           <ErrorState message={list.error} onRetry={list.reload} />
         ) : list.produits.length === 0 ? (
           <EmptyState
             title={
               list.hasFilters
-                ? "Aucun produit ne correspond à votre recherche."
+                ? "Aucun produit ne correspond Ã  votre recherche."
                 : "Aucun produit pour le moment."
             }
           >
             {!list.hasFilters && (
               <Link className="btn btn--primary" to="/produits/nouveau">
-                Créer le premier produit
+                CrÃ©er le premier produit
               </Link>
             )}
           </EmptyState>
@@ -117,7 +117,7 @@ export function ProduitsPage() {
         title="Supprimer ce produit ?"
         message={
           toDelete
-            ? `« ${toDelete.libelle} » (${toDelete.reference}) sera définitivement supprimé.`
+            ? `Â« ${toDelete.libelle} Â» (${toDelete.reference}) sera dÃ©finitivement supprimÃ©.`
             : ""
         }
         loading={mutations.submitting}

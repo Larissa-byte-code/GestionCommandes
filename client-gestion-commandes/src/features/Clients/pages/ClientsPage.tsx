@@ -174,6 +174,10 @@ export function ClientsPage() {
         <ClientDetailsDialog
           client={clientToView}
           onClose={() => setClientToView(null)}
+          onViewOrders={() => {
+            setClientToView(null);
+            navigate("/commandes");
+          }}
           onEdit={() => {
             const client = clientToView;
             setClientToView(null);
