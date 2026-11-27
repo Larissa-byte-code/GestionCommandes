@@ -18,6 +18,7 @@ interface ClientListProps {
   ) => void;
   onSortToggle: (field: SortableField) => void;
   onResetFilters: () => void;
+  onView: (client: Client) => void;
   onEdit: (client: Client) => void;
   onDelete: (client: Client) => void;
 }
@@ -112,6 +113,7 @@ export function ClientList({
   onFilterChange,
   onSortToggle,
   onResetFilters,
+  onView,
   onEdit,
   onDelete,
 }: ClientListProps) {
@@ -269,6 +271,14 @@ export function ClientList({
                   <td className="px-3 py-2 text-slate-700">{client.ville}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={!hasId}
+                        onClick={() => onView(client)}
+                        className="font-medium text-slate-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Voir
+                      </button>
                       <button
                         type="button"
                         disabled={!hasId}

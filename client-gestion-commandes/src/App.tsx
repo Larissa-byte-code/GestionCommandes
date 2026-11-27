@@ -6,7 +6,7 @@ import { clientPaths } from "./features/Clients/paths";
 
 function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50">
+    <main >
       <h1 className="text-2xl font-bold text-slate-900">Page introuvable</h1>
       <Link
         to={clientPaths.list}

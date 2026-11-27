@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { ClientDetailsDialog } from "../components/ClientDetailsDialog";
 import { ClientList } from "../components/ClientList";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Pagination } from "../components/Pagination";
@@ -40,6 +41,7 @@ export function ClientsPage() {
   } = useClients();
 
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+  const [clientToView, setClientToView] = useState<Client | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(() =>
     readFlash(location.state),
   );
@@ -152,6 +154,7 @@ export function ClientsPage() {
             onFilterChange={setFilter}
             onSortToggle={toggleSort}
             onResetFilters={resetFilters}
+            onView={setClientToView}
             onEdit={goToEdit}
             onDelete={askDelete}
           />
@@ -166,6 +169,18 @@ export function ClientsPage() {
           />
         </section>
       </div>
+
+      {clientToView !== null && (
+        <ClientDetailsDialog
+          client={clientToView}
+          onClose={() => setClientToView(null)}
+          onEdit={() => {
+            const client = clientToView;
+            setClientToView(null);
+            goToEdit(client);
+          }}
+        />
+      )}
 
       {clientToDelete !== null && (
         <ConfirmDialog

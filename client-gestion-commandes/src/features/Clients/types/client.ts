@@ -11,7 +11,6 @@ export interface CreateClientDTO {
   pays: string;
   telephone: string;
   email: string;
-  photoBase64: string | null;
 }
 
 export type UpdateClientDTO = CreateClientDTO;
@@ -19,6 +18,7 @@ export type UpdateClientDTO = CreateClientDTO;
 /** Client tel qu'affiché (l'id est renseigné par l'API). */
 export interface Client extends CreateClientDTO {
   id?: number | string;
+  photoBase64?: string | null;
 }
 
 /** Colonnes triables (query param `sortBy`). */

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ChangeEvent, FormEvent, HTMLInputTypeAttribute } from "react";
 import type { Civilite, Client, CreateClientDTO } from "../types/client";
 
@@ -21,6 +21,8 @@ interface TextFieldConfig {
   autoComplete?: string;
   fullWidth?: boolean;
 }
+
+type FormErrors = Partial<Record<keyof FormState, string>>;
 
 const INITIAL_STATE: FormState = {
   civilite: "M.",
@@ -67,11 +69,14 @@ const TEXT_FIELDS: TextFieldConfig[] = [
   },
 ];
 
-const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2 Mo
-
 const INPUT_CLASS =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm " +
   "placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 " +
+  "disabled:cursor-not-allowed disabled:bg-slate-100";
+
+const ERROR_INPUT_CLASS =
+  "w-full rounded-lg border border-red-500 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm " +
+  "focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-200 " +
   "disabled:cursor-not-allowed disabled:bg-slate-100";
 
 function toFormState(client: Client): FormState {
@@ -88,21 +93,93 @@ function toFormState(client: Client): FormState {
   };
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      typeof reader.result === "string"
-        ? resolve(reader.result)
-        : reject(new Error("Lecture du fichier invalide."));
-    reader.onerror = () =>
-      reject(reader.error ?? new Error("Lecture du fichier impossible."));
-    reader.readAsDataURL(file);
-  });
+function validateField(
+  name: keyof FormState,
+  value: string,
+): string | undefined {
+  const trimmedValue = value.trim();
+
+  if (!trimmedValue) {
+    return "Ce champ est obligatoire.";
+  }
+
+  switch (name) {
+    case "nom":
+    case "prenom":
+      if (trimmedValue.length < 2) {
+        return "Ce champ doit contenir au moins 2 caractères.";
+      }
+      if (trimmedValue.length > 100) {
+        return "Ce champ ne peut pas dépasser 100 caractères.";
+      }
+      break;
+
+    case "adresse":
+      if (trimmedValue.length < 5) {
+        return "L'adresse doit contenir au moins 5 caractères.";
+      }
+      break;
+
+    case "codePostal":
+      if (!/^[a-zA-Z0-9\s-]{2,12}$/.test(trimmedValue)) {
+        return "Code postal invalide.";
+      }
+      break;
+
+    case "ville":
+    case "pays":
+      if (trimmedValue.length < 2) {
+        return "Ce champ doit contenir au moins 2 caractères.";
+      }
+      break;
+
+    case "telephone": {
+      // Autorise les formats : +261, +33, espaces, tirets, parenthèses.
+      if (!/^[+\d\s().-]+$/.test(trimmedValue)) {
+        return "Le numéro contient des caractères invalides.";
+      }
+
+      const digits = trimmedValue.replace(/\D/g, "");
+
+      if (digits.length < 7 || digits.length > 15) {
+        return "Le numéro doit contenir entre 7 et 15 chiffres.";
+      }
+
+      if (trimmedValue.startsWith("+") && digits.length < 8) {
+        return "Numéro international invalide.";
+      }
+      break;
+    }
+
+    case "email": {
+      const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+      if (!emailRegex.test(trimmedValue)) {
+        return "Veuillez saisir une adresse email valide.";
+      }
+
+      if (trimmedValue.length > 254) {
+        return "L'adresse email est trop longue.";
+      }
+      break;
+    }
+  }
+
+  return undefined;
 }
 
-function toImageSrc(photo: string): string {
-  return photo.startsWith("data:") ? photo : `data:image/jpeg;base64,${photo}`;
+function validateForm(values: FormState): FormErrors {
+  const errors: FormErrors = {};
+
+  for (const field of TEXT_FIELDS) {
+    const error = validateField(field.name, values[field.name]);
+
+    if (error) {
+      errors[field.name] = error;
+    }
+  }
+
+  return errors;
 }
 
 export function ClientForm({
@@ -115,62 +192,40 @@ export function ClientForm({
   const [values, setValues] = useState<FormState>(() =>
     initialClient ? toFormState(initialClient) : INITIAL_STATE,
   );
-  const [photoBase64, setPhotoBase64] = useState<string | null>(
-    initialClient?.photoBase64 ?? null,
-  );
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [errors, setErrors] = useState<FormErrors>({});
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
+
+    // Revalider le champ à chaque modification.
+    const error = validateField(key, String(value));
+
+    setErrors((prev) => ({
+      ...prev,
+      [key]: error,
+    }));
   };
 
   const handleCiviliteChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
+
     if (value === "M." || value === "Mme") {
       const civilite: Civilite = value;
       setField("civilite", civilite);
     }
   };
 
-  const clearFileInput = () => {
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const removePhoto = () => {
-    setPhotoBase64(null);
-    setPhotoError(null);
-    clearFileInput();
-  };
-
-  const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    setPhotoError(null);
-    if (!file) return; // sélection annulée : on conserve la photo actuelle
-
-    if (!file.type.startsWith("image/")) {
-      setPhotoError("Le fichier sélectionné n'est pas une image.");
-      clearFileInput();
-      return;
-    }
-    if (file.size > MAX_PHOTO_SIZE) {
-      setPhotoError("L'image dépasse 2 Mo.");
-      clearFileInput();
-      return;
-    }
-
-    try {
-      setPhotoBase64(await readFileAsDataUrl(file));
-    } catch (err) {
-      setPhotoError(
-        err instanceof Error ? err.message : "Lecture de l'image impossible.",
-      );
-      clearFileInput();
-    }
-  };
-
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const validationErrors = validateForm(values);
+
+    setErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
 
     await onSubmit({
       civilite: values.civilite,
@@ -182,7 +237,6 @@ export function ClientForm({
       pays: values.pays.trim(),
       telephone: values.telephone.trim(),
       email: values.email.trim(),
-      photoBase64,
     });
   };
 
@@ -199,6 +253,7 @@ export function ClientForm({
           >
             Civilité
           </label>
+
           <select
             id="civilite"
             name="civilite"
@@ -210,6 +265,7 @@ export function ClientForm({
             <option value="Mme">Mme</option>
           </select>
         </div>
+
         <div className="hidden sm:block" />
 
         {TEXT_FIELDS.map(({ name, label, type, autoComplete, fullWidth }) => (
@@ -220,6 +276,7 @@ export function ClientForm({
             >
               {label}
             </label>
+
             <input
               id={name}
               name={name}
@@ -228,49 +285,22 @@ export function ClientForm({
               required
               value={values[name]}
               onChange={(e) => setField(name, e.target.value)}
-              className={INPUT_CLASS}
+              className={errors[name] ? ERROR_INPUT_CLASS : INPUT_CLASS}
+              aria-invalid={Boolean(errors[name])}
+              aria-describedby={errors[name] ? `${name}-error` : undefined}
             />
+
+            {errors[name] && (
+              <p
+                id={`${name}-error`}
+                className="mt-1 text-sm text-red-600"
+                role="alert"
+              >
+                {errors[name]}
+              </p>
+            )}
           </div>
         ))}
-
-        <div className="sm:col-span-2">
-          <label
-            htmlFor="photo"
-            className="mb-1 block text-sm font-medium text-slate-700"
-          >
-            Photo{" "}
-            <span className="font-normal text-slate-400">(optionnelle)</span>
-          </label>
-          <div className="flex items-center gap-4">
-            {photoBase64 && (
-              <div className="flex shrink-0 flex-col items-center gap-1">
-                <img
-                  src={toImageSrc(photoBase64)}
-                  alt="Aperçu"
-                  className="h-14 w-14 rounded-full object-cover ring-2 ring-indigo-100"
-                />
-                <button
-                  type="button"
-                  onClick={removePhoto}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  Retirer
-                </button>
-              </div>
-            )}
-            <input
-              ref={fileInputRef}
-              id="photo"
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoChange}
-              className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
-            />
-          </div>
-          {photoError && (
-            <p className="mt-1 text-sm text-red-600">{photoError}</p>
-          )}
-        </div>
       </fieldset>
 
       <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
@@ -282,6 +312,7 @@ export function ClientForm({
         >
           Annuler
         </button>
+
         <button
           type="submit"
           disabled={isLoading}

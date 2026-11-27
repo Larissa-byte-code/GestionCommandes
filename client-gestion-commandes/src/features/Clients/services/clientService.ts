@@ -26,6 +26,14 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+function readClientId(value: Record<string, unknown>): number | string | undefined {
+  for (const key of ["id", "idClient", "IDClient"]) {
+    const id = value[key];
+    if (typeof id === "number" || typeof id === "string") return id;
+  }
+  return undefined;
+}
+
 /** Extrait un message lisible d'une réponse d'erreur (ProblemDetails .NET, {message}, texte brut…). */
 function extractErrorMessage(body: string, fallback: string): string {
   if (!body) return fallback;
@@ -120,10 +128,7 @@ function buildQueryString({
 function toClient(value: unknown): Client | null {
   if (!isRecord(value)) return null;
 
-  const id =
-    typeof value.id === "number" || typeof value.id === "string"
-      ? value.id
-      : undefined;
+  const id = readClientId(value);
   const photo = asString(value.photoBase64);
 
   return {
@@ -212,11 +217,9 @@ export async function createClient(client: CreateClientDTO): Promise<Client> {
   if (text) {
     try {
       const data: unknown = JSON.parse(text);
-      if (
-        isRecord(data) &&
-        (typeof data.id === "number" || typeof data.id === "string")
-      ) {
-        return { ...client, id: data.id };
+      if (isRecord(data)) {
+        const id = readClientId(data);
+        if (id !== undefined) return { ...client, id };
       }
     } catch {
       // Corps non JSON : la création a réussi, on ignore.
