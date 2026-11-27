@@ -60,7 +60,9 @@ export function CommandeDetails({ commande }: { commande: Commande }) {
             )}
           </dl>
         ) : (
-          <p className="mt-4 text-sm text-slate-500">Client #{commande.clientId}</p>
+          <p className="mt-4 text-sm text-slate-500">
+            {commande.clientNomComplet || `Client #${commande.clientId}`}
+          </p>
         )}
       </section>
 

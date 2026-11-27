@@ -14,11 +14,13 @@ export interface CommandeSummary {
   numero: string
   clientId: number
   client: Client | null
+  clientNomComplet: string
   dateCommande: string
   statut: string | null
   total: number
 }
 
 export interface Commande extends CommandeSummary {
+  observations: string | null
   lignes: LigneCommande[]
 }

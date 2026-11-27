@@ -41,6 +41,8 @@ export function CommandeTable({ commandes, onDelete, clientId }: Props) {
               <td className="whitespace-nowrap px-5 py-4 text-slate-700">
                 {c.client ? (
                   clientLabel(c.client)
+                ) : c.clientNomComplet ? (
+                  c.clientNomComplet
                 ) : (
                   <span className="text-slate-500">Client #{c.clientId}</span>
                 )}

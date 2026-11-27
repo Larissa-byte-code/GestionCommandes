@@ -1,7 +1,6 @@
 import { apiClient } from "../../../lib/apiClient";
 import { toApiError } from "../../../lib/errors";
 import { normalizePaged, type Paged } from "../../../lib/pagination";
-import type { Client } from "../../Clients/types/client";
 import type {
   Commande,
   CommandeSummary,
@@ -12,69 +11,80 @@ import type { CreateCommandeDTO } from "../types/CreateCommandeDTO";
 const BASE = "/api/commandes";
 const NOT_FOUND = "Cette commande est introuvable.";
 
-// Formes brutes de l'API (hypothèses) : à ajuster si tes noms de champs diffèrent.
 interface LigneApi {
-  produitId?: number;
-  produit?: { id: number; reference?: string; libelle?: string } | null;
-  referenceProduit?: string | null;
-  libelleProduit?: string | null;
+  idLigneCommande: number;
+  produitId: number;
+  reference: string;
+  libelle: string;
   quantite: number;
-  prixUnitaire: number;
-  sousTotal?: number;
+  prix: number;
+  total: number;
 }
 
 interface CommandeApi {
-  id: number;
-  numero?: string | null;
-  clientId?: number;
-  client?: Client | null;
-  dateCommande?: string;
-  date?: string;
-  statut?: string | null;
-  total?: number;
-  montantTotal?: number;
-  lignes?: LigneApi[];
+  idCommande: number;
+  numeroInterneCommande: string;
+  date: string;
+  total: number;
+  observations: string | null;
+  idClient: number;
+  clientNomComplet: string;
+  lignes: LigneApi[];
+}
+
+interface CommandeListApi {
+  idCommande: number;
+  numeroInterneCommande: string;
+  date: string;
+  total: number;
+  idClient: number;
+  clientNomComplet: string;
+}
+
+interface SaveCommandeRequest {
+  numeroInterneCommande: string;
+  date: string;
+  observations: string | null;
+  idClient: number;
+  lignes: CreateCommandeDTO["lignes"];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const toId = (value: number | string | undefined): number => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : 0;
-};
+
+function assertValidCommandeId(id: number): void {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Identifiant de commande invalide.");
+  }
+}
 
 function mapLigne(l: LigneApi): LigneCommande {
   return {
-    produitId: l.produitId ?? l.produit?.id ?? 0,
-    referenceProduit: l.referenceProduit ?? l.produit?.reference ?? null,
-    libelleProduit:
-      l.libelleProduit ??
-      l.produit?.libelle ??
-      `Produit #${l.produitId ?? "?"}`,
+    produitId: l.produitId,
+    referenceProduit: l.reference,
+    libelleProduit: l.libelle,
     quantite: l.quantite,
-    prixUnitaire: l.prixUnitaire,
-    sousTotal: l.sousTotal ?? round2(l.quantite * l.prixUnitaire),
+    prixUnitaire: l.prix,
+    sousTotal: l.total ?? round2(l.quantite * l.prix),
   };
 }
 
-function mapSummary(c: CommandeApi): CommandeSummary {
-  const lignes = (c.lignes ?? []).map(mapLigne);
+function mapSummary(c: CommandeListApi | CommandeApi): CommandeSummary {
   return {
-    id: c.id,
-    numero: c.numero ?? `CMD-${String(c.id).padStart(5, "0")}`,
-    clientId: toId(c.clientId) || toId(c.client?.id),
-    client: c.client ?? null,
-    dateCommande: c.dateCommande ?? c.date ?? "",
-    statut: c.statut ?? null,
-    total:
-      c.total ??
-      c.montantTotal ??
-      round2(lignes.reduce((sum, l) => sum + l.sousTotal, 0)),
+    id: c.idCommande,
+    numero: c.numeroInterneCommande,
+    clientId: c.idClient,
+    client: null,
+    clientNomComplet: c.clientNomComplet,
+    dateCommande: c.date,
+    statut: null,
+    total: c.total,
   };
 }
 
 const mapCommande = (c: CommandeApi): Commande => ({
   ...mapSummary(c),
-  lignes: (c.lignes ?? []).map(mapLigne),
+  observations: c.observations,
+  lignes: c.lignes.map(mapLigne),
 });
 
 export const commandeService = {
@@ -85,7 +95,7 @@ export const commandeService = {
   ): Promise<Paged<CommandeSummary>> {
     try {
       const { data } = await apiClient.get<
-        CommandeApi[] | { items: CommandeApi[]; totalCount: number }
+        CommandeListApi[] | { items: CommandeListApi[]; totalCount: number }
       >(BASE, { params: { page, pageSize, clientId } });
       const paged = normalizePaged(data, page, pageSize);
       return { ...paged, items: paged.items.map(mapSummary) };
@@ -96,6 +106,7 @@ export const commandeService = {
 
   async getById(id: number): Promise<Commande> {
     try {
+      assertValidCommandeId(id);
       const { data } = await apiClient.get<CommandeApi>(`${BASE}/${id}`);
       return mapCommande(data);
     } catch (e) {
@@ -105,7 +116,22 @@ export const commandeService = {
 
   async create(dto: CreateCommandeDTO): Promise<void> {
     try {
-      await apiClient.post(BASE, dto);
+      const now = new Date();
+      const date = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-");
+      const numeroInterneCommande = `CMD-${date.replace(/-/g, "")}-${crypto.randomUUID()}`;
+
+      const request: SaveCommandeRequest = {
+        numeroInterneCommande,
+        date,
+        observations: null,
+        idClient: dto.clientId,
+        lignes: dto.lignes,
+      };
+      await apiClient.post(BASE, request);
     } catch (e) {
       throw toApiError(e, {
         notFound: "Le client ou un produit sélectionné n’existe plus.",
@@ -115,7 +141,16 @@ export const commandeService = {
 
   async update(id: number, dto: CreateCommandeDTO): Promise<void> {
     try {
-      await apiClient.put(`${BASE}/${id}`, dto);
+      assertValidCommandeId(id);
+      const { data: current } = await apiClient.get<CommandeApi>(`${BASE}/${id}`);
+      const request: SaveCommandeRequest = {
+        numeroInterneCommande: current.numeroInterneCommande,
+        date: current.date,
+        observations: current.observations,
+        idClient: dto.clientId,
+        lignes: dto.lignes,
+      };
+      await apiClient.put(`${BASE}/${id}`, request);
     } catch (e) {
       throw toApiError(e, {
         notFound: NOT_FOUND,
@@ -126,6 +161,7 @@ export const commandeService = {
 
   async remove(id: number): Promise<void> {
     try {
+      assertValidCommandeId(id);
       await apiClient.delete(`${BASE}/${id}`);
     } catch (e) {
       throw toApiError(e, {
